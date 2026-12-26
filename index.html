@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Playbook</title>
+<meta name="claude:search" content="A tap-and-play game collection for young children with animals, colors, shapes, counting, balloons, find-it, picture matching and music. Big bright buttons and spoken words.">
+<meta name="theme-color" content="#8fd3ff">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#8fd3ff;--card:#fff;--ink:#22295e;--hill:#6fcf5b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--sky:#182452;--card:#2d3b76;--ink:#fff;--hill:#24664a;color-scheme:dark}}
+:root[data-theme="dark"]{--sky:#182452;--card:#2d3b76;--ink:#fff;--hill:#24664a;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(130% 35% at 50% 105%,var(--hill) 70%,transparent 71%),var(--sky);color:var(--ink);font-family:'Baloo 2','Comic Sans MS',sans-serif;touch-action:manipulation}
+#app{height:100%;max-width:640px;margin:auto;display:flex;flex-direction:column;gap:12px;padding:12px}
+header{display:flex;align-items:center;gap:10px}
+h1{margin:0;flex:1;font-size:1.8rem;line-height:1.1;text-align:center}
+button{font:inherit;color:var(--ink);border:0;cursor:pointer;background:var(--card);border-radius:28px;box-shadow:0 7px 0 #0003}
+button:active,.pop{transform:translateY(5px) scale(.95);box-shadow:0 2px 0 #0003}
+button:focus-visible{outline:5px solid #ff6b35}
+#home{width:60px;height:60px;font-size:2rem}
+main{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(100px,1fr);gap:14px;padding:4px 4px 10px}
+.tile{font-size:clamp(2.8rem,15vw,5.5rem);line-height:1.1}
+.tile small{display:block;font-size:1.3rem}
+.wide{grid-column:1/-1}
+main.three{grid-template-columns:repeat(3,1fr);gap:10px}
+.three .tile{font-size:clamp(2.2rem,11vw,4.5rem);padding:0}
+.three .tile small{font-size:1rem}
+.shape{display:block;width:55%;aspect-ratio:1;margin:auto}
+</style></head><body>
+<div id="app">
+<header><button id="home" aria-label="Home">🏠</button><h1 id="title"></h1><span style="width:60px"></span></header>
+<main id="page"></main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let audio,turn=0;
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-IN';u.rate=.8;u.pitch=1.3;speechSynthesis.speak(u)}catch(e){}}
+function beep(f){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();
+const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='triangle';o.frequency.value=f;
+g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.4)}catch(e){}}
+function later(fn,ms){const t=turn;setTimeout(()=>{if(t===turn)fn()},ms)}
+function tile(html,name,tap){
+ const b=document.createElement('button');b.className='tile';b.innerHTML=html;b.setAttribute('aria-label',name);
+ b.onclick=()=>{b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),150);tap(b)};
+ $('page').appendChild(b);return b;
+}
+const mix=a=>[...a].sort(()=>Math.random()-.5);
+const animals=[['🐶','Dog','Woof woof!'],['🐱','Cat','Meow!'],['🐮','Cow','Moo!'],['🦁','Lion','Roar!'],['🐸','Frog','Ribbit!'],['🦆','Duck','Quack quack!'],['🐘','Elephant','Pawoo!'],['🐵','Monkey','Ooh ooh aah aah!'],['🐑','Sheep','Baa!']];
+const colors=[['Red','#e8343b'],['Blue','#1e6fe0'],['Yellow','#ffd21f'],['Green','#26a648'],['Orange','#ff8a1f'],['Purple','#8b46c8'],['Pink','#ff6fae'],['Brown','#8a5a2b'],['Black','#111111']];
+const games=[
+['🐶','Animals',()=>animals.forEach((a,i)=>tile(a[0]+'<small>'+a[1]+'</small>',a[1],()=>{beep(300+i*70);say(a[1]+'. '+a[2])}))],
+['🌈','Colors',()=>colors.forEach((c,i)=>tile('',c[0],()=>{beep(330+i*60);say(c[0])}).style.background=c[1])],
+['🔷','Shapes',()=>[['Circle','border-radius:50%'],['Square',''],['Triangle','clip-path:polygon(50% 0,100% 100%,0 100%)'],['Star','clip-path:polygon(50% 0,63% 35%,100% 38%,71% 61%,81% 98%,50% 77%,19% 98%,29% 61%,0 38%,37% 35%)']]
+ .forEach((s,i)=>tile(`<span class="shape" style="background:${colors[i][1]};${s[1]}"></span><small>${s[0]}</small>`,s[0],()=>{beep(350+i*80);say(s[0])}))],
+['🍎','Count',function count(){
+ const goal=1+Math.floor(Math.random()*5);let n=0;
+ for(let i=0;i<goal;i++)tile('🍎','Apple',b=>{
+  if(b.textContent==='✅')return;b.textContent='✅';n++;beep(300+n*90);say(String(n));
+  if(n===goal)later(()=>{say(goal+(goal>1?' apples!':' apple!')+' Well done!');later(()=>show(3),2500)},900);
+ });
+}],
+['🎈','Balloons',()=>{let left=9;for(let i=0;i<9;i++)tile('🎈','Balloon',b=>{
+ if(b.textContent!=='🎈')return;b.textContent='🎉';beep(500+i*70);
+ if(--left)say('Pop!');else{say('Yay! You did it!');later(()=>show(4),2200)}
+})}],
+['🔍','Find it',()=>{
+ const set=mix(animals).slice(0,4),want=set[Math.floor(Math.random()*4)];let done=false;
+ const ask=()=>say('Where is the '+want[1]+'?');
+ set.forEach(a=>tile(a[0],a[1],b=>{
+  if(done)return;
+  if(a===want){done=true;b.textContent='🌟';beep(880);say('Yes! '+a[1]+'!');later(()=>show(5),2200)}
+  else{beep(250);say('That is the '+a[1]+'. Find the '+want[1])}
+ }));
+ tile('🔊 '+want[1],'Hear again',ask).classList.add('wide');later(ask,700);
+}],
+['🃏','Match',()=>{
+ let first=null,busy=false,pairs=4;
+ mix(['🍎','🍌','🍓','🍇','🍎','🍌','🍓','🍇','⭐']).forEach(f=>tile('❓','Hidden card',b=>{
+  if(busy||b.textContent!=='❓')return;b.textContent=f;beep(440);
+  if(f==='⭐'){say('Lucky star!');return}
+  if(!first){first=b;return}
+  const a=first;first=null;
+  if(a.textContent===f){beep(880);say(--pairs?'Match!':'You found them all!');if(!pairs)later(()=>show(6),2500)}
+  else{busy=true;later(()=>{a.textContent=b.textContent='❓';busy=false},1200)}
+ }));
+}],
+['🎹','Music',()=>[262,294,330,349,392,440,494,523].forEach((f,i)=>{
+ const b=tile('🎵','Note '+(i+1),()=>beep(f));b.style.background=colors[i%6][1];
+})]
+];
+function clear(title){turn++;$('page').innerHTML='';$('title').textContent=title}
+function show(i){clear(games[i][1]);$('home').style.visibility='visible';games[i][2]();$('page').classList.toggle('three',$('page').children.length===9)}
+function home(){clear('My Playbook');$('page').classList.remove('three');$('home').style.visibility='hidden';
+ games.forEach((g,i)=>tile(g[0]+'<small>'+g[1]+'</small>',g[1],()=>{say(g[1]);show(i)}))}
+$('home').onclick=home;home();
+</script></body></html>
